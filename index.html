@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>リズムゲーム練習場 - Step 4 (完成版・修正済み)</title>
+  <style>
+    :root {
+      --bg-color: #0e1117;
+      --panel-bg: #161b22;
+      --border-color: #2a323d;
+      --text-main: #f0f6fc;
+      --text-sub: #8b949e;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #f43f5e;
+      --chord: #facc15;
+      --fast: #38bdf8;
+      --late: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    header.top-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background-color: var(--panel-bg);
+      border-bottom: 1px solid var(--border-color);
+      touch-action: manipulation;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-item strong {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .counts {
+      display: flex;
+      gap: 5px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-sub);
+    }
+
+    .counts span.p { color: #38bdf8; font-weight: bold; }
+    .counts span.gr { color: #4ade80; font-weight: bold; }
+    .counts span.go { color: #facc15; font-weight: bold; }
+    .counts span.b { color: #fb923c; font-weight: bold; }
+    .counts span.m { color: #f87171; font-weight: bold; }
+    .counts span.fl { color: #cbd5e1; margin-left: 4px; }
+    .counts span.fast { color: var(--fast); font-weight: bold; }
+    .counts span.late { color: var(--late); font-weight: bold; }
+
+    .controls-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button {
+      background-color: #21262d;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      pointer-events: auto;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      color: #06131c;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    button.stop {
+      background-color: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .settings-panel {
+      position: relative;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+      padding: 8px 10px;
+      background-color: #12161d;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 12px;
+      max-height: 44dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      pointer-events: auto;
+    }
+
+    .settings-panel.hidden {
+      display: none;
+    }
+
+    .setting-box {
+      background-color: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .setting-box.wide {
+      grid-column: 1 / -1;
+    }
+
+    .setting-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+
+    .setting-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: normal;
+    }
+
+    .row-flex {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 24px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    input[type="number"] {
+      width: 58px;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 4px 5px;
+      font-size: 12px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: manipulation;
+    }
+
+    .step-btn {
+      padding: 4px 10px;
+      font-size: 14px;
+      line-height: 1.1;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .btn-group button {
+      flex: 1 1 auto;
+      padding: 5px 6px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .btn-group button.active {
+      background-color: var(--accent);
+      color: #06131c;
+      border-color: var(--accent);
+    }
+
+    .toggles-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .toggles-row label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .game-area {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* リザルト画面モーダル */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(14, 17, 23, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      touch-action: manipulation;
+    }
+
+    .result-overlay.hidden {
+      display: none;
+    }
+
+    .result-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .result-title {
+      margin: 0;
+      font-size: 18px;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .result-main-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric-box {
+      background: var(--bg-color);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      color: var(--accent);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 3px;
+    }
+
+    .result-meta {
+      font-size: 11px;
+      color: var(--text-sub);
+      text-align: center;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .result-actions button {
+      flex: 1;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="stats">
+        <div class="stat-item">COMBO: <strong id="comboDisplay">0</strong></div>
+        <div class="stat-item">ACC: <strong id="accDisplay">100.00%</strong></div>
+        <div class="counts">
+          <span class="p">P:<span id="cntPerfect">0</span></span>
+          <span class="gr">Gr:<span id="cntGreat">0</span></span>
+          <span class="go">Go:<span id="cntGood">0</span></span>
+          <span class="b">B:<span id="cntBad">0</span></span>
+          <span class="m">M:<span id="cntMiss">0</span></span>
+          <span class="fl">
+            (<span class="fast">F:<span id="cntFast">0</span></span>
+            /
+            <span class="late">L:<span id="cntLate">0</span></span>)
+          </span>
+        </div>
+      </div>
+      <div class="controls-actions">
+        <button id="toggleSettingsBtn" type="button">設定</button>
+        <button id="startStopBtn" class="primary" type="button">スタート</button>
+      </div>
+    </header>
+
+    <section id="settingsPanel" class="settings-panel">
+      <div class="setting-box">
+        <div class="setting-header">
+          <span>BPM</span>
+          <span class="setting-sub">60 〜 240</span>
+        </div>
+        <div class="row-flex">
+          <input id="bpmRange" type="range" min="60" max="240" step="1" value="120" />
+          <input id="bpmNumber" type="number" min="60" max="240" step="1" value="120" />
+        </div>
+      </div>
+
+      <div class="setting-box">
+        <div class="setting-header">
+          <span>レーン数</span>
+          <span class="setting-sub" id="laneCountLabel">4 レーン</span>
+        </div>
+        <div class="btn-group" id="laneButtons">
+          <button type="button" class="lane-btn active" data-lanes="4">4</button>
+          <button type="button" class="lane-btn" data-lanes="5">5</button>
+          <button type="button" class="lane-btn" data-lanes="6">6</button>
+          <button type="button" class="lane-btn" data-lanes="7">7</button>
+          <button type="button" class="lane-btn" data-lanes="8">8</button>
+        </div>
+      </div>
+
+      <div class="setting-box">
+        <div class="setting-header">
+          <span>レーン横幅</span>
+          <span class="setting-sub"><strong id="laneWidthValueDisplay">100</strong>%</span>
+        </div>
+        <div class="row-flex">
+          <button id="laneWidthMinusBtn" class="step-btn" type="button">−</button>
+          <input id="laneWidthRange" type="range" min="50" max="150" step="5" value="100" />
+          <button id="laneWidthPlusBtn" class="step-btn" type="button">＋</button>
+        </div>
+      </div>
+
+      <div class="setting-box">
+        <div class="setting-header">
+          <span>ノーツ速度</span>
+          <span class="setting-sub">
+            <strong id="speedValueDisplay">9.0</strong> (<span id="approachTimeDisplay">509</span>ms)
+          </span>
+        </div>
+        <div class="row-flex">
+          <button id="speedMinusBtn" class="step-btn" type="button">−</button>
+          <input id="speedRange" type="range" min="1.0" max="12.0" step="0.1" value="9.0" />
+          <button id="speedPlusBtn" class="step-btn" type="button">＋</button>
+        </div>
+      </div>
+
+      <div class="setting-box">
+        <div class="setting-header">
+          <span>ノーツ密度</span>
+          <span class="setting-sub" id="divisionLabel">4分</span>
+        </div>
+        <div class="btn-group" id="divisionButtons">
+          <button type="button" class="div-btn active" data-div="1">4分</button>
+          <button type="button" class="div-btn" data-div="2">8分</button>
+          <button type="button" class="div-btn" data-div="3">12分</button>
+          <button type="button" class="div-btn" data-div="4">16分</button>
+        </div>
+      </div>
+
+      <div class="setting-box">
+        <div class="setting-header">
+          <span>オプション</span>
+          <span class="setting-sub">表示・音</span>
+        </div>
+        <div class="toggles-row">
+          <label><input id="metronomeToggle" type="checkbox" checked /> メトロノーム</label>
+          <label><input id="tapSoundToggle" type="checkbox" checked /> タップ音</label>
+          <label><input id="fastLateToggle" type="checkbox" checked /> Fast/Late</label>
+          <label><input id="keyHintToggle" type="checkbox" checked /> キー表示</label>
+        </div>
+      </div>
+
+      <div class="setting-box wide">
+        <div class="setting-header">
+          <span>譜面テンプレート</span>
+          <span class="setting-sub" id="patternLabel">階段 (左→右)</span>
+        </div>
+        <div class="btn-group" id="patternButtons">
+          <button type="button" class="pat-btn active" data-pat="stairs_lr">階段 (左→右)</button>
+          <button type="button" class="pat-btn" data-pat="stairs_rl">階段 (右→左)</button>
+          <button type="button" class="pat-btn" data-pat="stairs_bounce">往復階段</button>
+          <button type="button" class="pat-btn" data-pat="trill">トリル (移動)</button>
+          <button type="button" class="pat-btn" data-pat="jack">微縦連</button>
+          <button type="button" class="pat-btn" data-pat="random">ランダム</button>
+          <button type="button" class="pat-btn" data-pat="chord">同時押し</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="game-area" id="gameArea">
+      <canvas id="gameCanvas"></canvas>
+    </main>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div id="resultOverlay" class="result-overlay hidden">
+    <div class="result-card">
+      <h2 class="result-title">RESULT</h2>
+      <div class="result-main-metrics">
+        <div class="metric-box">
+          <div class="metric-label">ACCURACY</div>
+          <div class="metric-val" id="resAcc">100.00%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">MAX COMBO</div>
+          <div class="metric-val" id="resMaxCombo">0</div>
+        </div>
+      </div>
+      <div class="result-grid">
+        <div class="result-row"><span style="color:#38bdf8;font-weight:bold;">PERFECT</span><span id="resPerfect">0</span></div>
+        <div class="result-row"><span style="color:#4ade80;font-weight:bold;">GREAT</span><span id="resGreat">0</span></div>
+        <div class="result-row"><span style="color:#facc15;font-weight:bold;">GOOD</span><span id="resGood">0</span></div>
+        <div class="result-row"><span style="color:#fb923c;font-weight:bold;">BAD</span><span id="resBad">0</span></div>
+        <div class="result-row"><span style="color:#f87171;font-weight:bold;">MISS</span><span id="resMiss">0</span></div>
+        <div class="result-row"><span>TOTAL</span><span id="resTotal">0</span></div>
+        <div class="result-row"><span style="color:var(--fast);font-weight:bold;">FAST</span><span id="resFast">0</span></div>
+        <div class="result-row"><span style="color:var(--late);font-weight:bold;">LATE</span><span id="resLate">0</span></div>
+      </div>
+      <div class="result-meta" id="resMeta">BPM 120 / 4レーン / 4分 / 階段 (左→右)</div>
+      <div class="result-actions">
+        <button id="resultCloseBtn" type="button">閉じる</button>
+        <button id="resultRetryBtn" class="primary" type="button">もう一度</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const JUDGMENT_WINDOWS = {
+        PERFECT: 30,
+        GREAT: 60,
+        GOOD: 90,
+        BAD: 120
+      };
+
+      const JUDGMENT_COLORS = {
+        PERFECT: '#38bdf8',
+        GREAT: '#4ade80',
+        GOOD: '#facc15',
+        BAD: '#fb923c',
+        MISS: '#f87171'
+      };
+
+      const JUDGMENT_WEIGHTS = {
+        PERFECT: 1.0,
+        GREAT: 0.8,
+        GOOD: 0.5,
+        BAD: 0.2,
+        MISS: 0.0
+      };
+
+      const PATTERN_NAMES = {
+        stairs_lr: '階段 (左→右)',
+        stairs_rl: '階段 (右→左)',
+        stairs_bounce: '往復階段',
+        trill: 'トリル (移動)',
+        jack: '微縦連',
+        random: 'ランダム',
+        chord: '同時押し'
+      };
+
+      const DIV_NAMES = {
+        1: '4分',
+        2: '8分',
+        3: '12分',
+        4: '16分'
+      };
+
+      // PCキーボード割り当て（レーン数ごと）
+      const KEY_MAPS = {
+        4: ['D', 'F', 'J', 'K'],
+        5: ['D', 'F', ' ', 'J', 'K'],
+        6: ['S', 'D', 'F', 'J', 'K', 'L'],
+        7: ['S', 'D', 'F', ' ', 'J', 'K', 'L'],
+        8: ['A', 'S', 'D', 'F', 'J', 'K', 'L', ';']
+      };
+
+      function getKeyLabel(k) {
+        return k === ' ' ? 'SPACE' : k;
+      }
+
+      const gameArea = document.getElementById('gameArea');
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
+      const settingsPanel = document.getElementById('settingsPanel');
+      const startStopBtn = document.getElementById('startStopBtn');
+
+      const bpmRange = document.getElementById('bpmRange');
+      const bpmNumber = document.getElementById('bpmNumber');
+      const laneButtons = document.querySelectorAll('.lane-btn');
+      const laneCountLabel = document.getElementById('laneCountLabel');
+
+      const laneWidthRange = document.getElementById('laneWidthRange');
+      const laneWidthMinusBtn = document.getElementById('laneWidthMinusBtn');
+      const laneWidthPlusBtn = document.getElementById('laneWidthPlusBtn');
+      const laneWidthValueDisplay = document.getElementById('laneWidthValueDisplay');
+
+      const speedRange = document.getElementById('speedRange');
+      const speedMinusBtn = document.getElementById('speedMinusBtn');
+      const speedPlusBtn = document.getElementById('speedPlusBtn');
+      const speedValueDisplay = document.getElementById('speedValueDisplay');
+      const approachTimeDisplay = document.getElementById('approachTimeDisplay');
+
+      const divButtons = document.querySelectorAll('.div-btn');
+      const divisionLabel = document.getElementById('divisionLabel');
+
+      const patButtons = document.querySelectorAll('.pat-btn');
+      const patternLabel = document.getElementById('patternLabel');
+
+      const metronomeToggle = document.getElementById('metronomeToggle');
+      const tapSoundToggle = document.getElementById('tapSoundToggle');
+      const fastLateToggle = document.getElementById('fastLateToggle');
+      const keyHintToggle = document.getElementById('keyHintToggle');
+
+      const comboDisplay = document.getElementById('comboDisplay');
+      const accDisplay = document.getElementById('accDisplay');
+      const cntPerfect = document.getElementById('cntPerfect');
+      const cntGreat = document.getElementById('cntGreat');
+      const cntGood = document.getElementById('cntGood');
+      const cntBad = document.getElementById('cntBad');
+      const cntMiss = document.getElementById('cntMiss');
+      const cntFast = document.getElementById('cntFast');
+      const cntLate = document.getElementById('cntLate');
+
+      const resultOverlay = document.getElementById('resultOverlay');
+      const resAcc = document.getElementById('resAcc');
+      const resMaxCombo = document.getElementById('resMaxCombo');
+      const resPerfect = document.getElementById('resPerfect');
+      const resGreat = document.getElementById('resGreat');
+      const resGood = document.getElementById('resGood');
+      const resBad = document.getElementById('resBad');
+      const resMiss = document.getElementById('resMiss');
+      const resTotal = document.getElementById('resTotal');
+      const resFast = document.getElementById('resFast');
+      const resLate = document.getElementById('resLate');
+      const resMeta = document.getElementById('resMeta');
+      const resultCloseBtn = document.getElementById('resultCloseBtn');
+      const resultRetryBtn = document.getElementById('resultRetryBtn');
+
+      const config = {
+        bpm: 120,
+        lanes: 4,
+        laneWidthScale: 100, // 50% 〜 150%
+        speed: 9.0,
+        division: 1,
+        pattern: 'stairs_lr',
+        metronome: true,
+        tapSound: true,
+        showFastLate: true,
+        showKeyHints: true
+      };
+
+      const FIRST_NOTE_BEAT_INDEX = 4; // 開始時(0拍目)から数えて5拍目(4拍分後)に判定ラインへ到達
+      let isPlaying = false;
+      let nextSpawnTimeMs = 0;
+      let nextBeatTimeMs = 0;
+      let spawnCursorTimeMs = 0;
+      let beatIndex = 0;
+      let nextNoteId = 1;
+      let notes = [];
+      let laneFlashUntil = [];
+      let activePointers = new Map();
+      let heldKeys = new Set();
+
+      // パターン生成用状態
+      let stairIdx = 0;
+      let bounceDir = 1;
+      let trillSide = 0;
+      let trillPrevLane = -1;
+      let jackLane = 0;
+      let jackCount = 0;
+      let jackTargetLen = 2;
+      let lastRandomLane = -1;
+
+      let feedbackText = '';
+      let feedbackColor = '#fff';
+      let feedbackSubText = '';
+      let feedbackSubColor = '#fff';
+      let feedbackUntilMs = 0;
+
+      let stats = {
+        combo: 0,
+        maxCombo: 0,
+        totalNotes: 0,
+        scoreSum: 0,
+        fast: 0,
+        late: 0,
+        counts: { PERFECT: 0, GREAT: 0, GOOD: 0, BAD: 0, MISS: 0 }
+      };
+
+      let viewWidth = 0;
+      let viewHeight = 0;
+      let laneAreaLeft = 0;
+      let laneAreaWidth = 0;
+      let laneWidth = 0;
+      let judgeLineY = 0;
+      let laneTopY = 0;
+      let laneHeight = 0;
+
+      // Web Audio API (iOS/Safari向けアンロック対応)
+      let audioCtx = null;
+      let audioUnlocked = false;
+      let noiseBuffer = null;
+
+      function ensureAudioContext() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          if (!noiseBuffer) {
+            const bufferSize = Math.floor(audioCtx.sampleRate * 0.05);
+            noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+          }
+          if (!audioUnlocked) {
+            const buffer = audioCtx.createBuffer(1, 1, 22050);
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(audioCtx.destination);
+            source.start(0);
+            audioUnlocked = true;
+          }
+        } catch (_) {}
+      }
+
+      document.addEventListener('pointerdown', ensureAudioContext, { passive: true });
+      document.addEventListener('touchstart', ensureAudioContext, { passive: true });
+      document.addEventListener('click', ensureAudioContext, { passive: true });
+
+      function playTone(freq, duration, gainVal, type = 'triangle') {
+        try {
+          if (!audioCtx || audioCtx.state !== 'running') return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.003);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.015);
+        } catch (_) {}
+      }
+
+      // ノーツヒット音：メトロノームと明確に異なるパーカッシブな「タン／シャキッ」とした打鍵音
+      function playHitSound() {
+        if (!config.tapSound) return;
+        try {
+          if (!audioCtx || audioCtx.state !== 'running') return;
+          const now = audioCtx.currentTime;
+
+          // 1) 短くキレのあるバンドパスノイズ（タンバリンのようなアタック）
+          if (noiseBuffer) {
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(3200, now);
+            filter.Q.setValueAtTime(1.8, now);
+
+            const nGain = audioCtx.createGain();
+            nGain.gain.setValueAtTime(0.0001, now);
+            nGain.gain.exponentialRampToValueAtTime(0.26, now + 0.002);
+            nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(audioCtx.destination);
+            noise.start(now);
+            noise.stop(now + 0.05);
+          }
+
+          // 2) ピッチが素早く落ちるスナップ音（メトロノームの単音サイン波と差別化）
+          const osc = audioCtx.createOscillator();
+          const oGain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.032);
+
+          oGain.gain.setValueAtTime(0.0001, now);
+          oGain.gain.exponentialRampToValueAtTime(0.09, now + 0.002);
+          oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
+
+          osc.connect(oGain);
+          oGain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        } catch (_) {}
+      }
+
+      // 空タップ音：低く控えめな木魚・コッというタップ音
+      function playEmptyTapSound() {
+        if (!config.tapSound) return;
+        try {
+          if (!audioCtx || audioCtx.state !== 'running') return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.025);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.035);
+        } catch (_) {}
+      }
+
+      // メトロノーム音：クリアなサイン波クリック（1拍目は高音）
+      function playMetronomeSound(isAccent) {
+        if (!config.metronome) return;
+        playTone(isAccent ? 1200 : 760, 0.035, isAccent ? 0.18 : 0.11, 'sine');
+      }
+
+      function getApproachTimeMs(speed) {
+        const clamped = Math.max(1.0, Math.min(12.0, speed));
+        return Math.round(2500 / (0.25 + clamped * 0.52));
+      }
+
+      function updateSpeedDisplay() {
+        const formatted = config.speed.toFixed(1);
+        speedValueDisplay.textContent = formatted;
+        speedRange.value = formatted;
+        approachTimeDisplay.textContent = String(getApproachTimeMs(config.speed));
+      }
+
+      function setSpeed(newSpeed) {
+        const rounded = Math.round(Math.max(1.0, Math.min(12.0, newSpeed)) * 10) / 10;
+        config.speed = rounded;
+        updateSpeedDisplay();
+      }
+
+      function updateLaneWidthDisplay() {
+        laneWidthValueDisplay.textContent = String(config.laneWidthScale);
+        laneWidthRange.value = String(config.laneWidthScale);
+      }
+
+      function setLaneWidthScale(newScale) {
+        const clamped = Math.max(50, Math.min(150, Math.round(Number(newScale) || 100)));
+        config.laneWidthScale = clamped;
+        updateLaneWidthDisplay();
+        updateLayout();
+      }
+
+      function setBpm(newBpm) {
+        const val = Math.max(60, Math.min(240, Math.round(Number(newBpm) || 120)));
+        config.bpm = val;
+        bpmRange.value = String(val);
+        bpmNumber.value = String(val);
+      }
+
+      function resetPatternState() {
+        stairIdx = 0;
+        bounceDir = 1;
+        trillSide = 0;
+        trillPrevLane = -1;
+        jackLane = Math.floor(config.lanes / 2);
+        jackCount = 0;
+        jackTargetLen = 2;
+        lastRandomLane = -1;
+      }
+
+      function setLanes(newLanes) {
+        config.lanes = newLanes;
+        laneCountLabel.textContent = `${newLanes} レーン`;
+        laneButtons.forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.lanes) === newLanes);
+        });
+        laneFlashUntil = new Array(newLanes).fill(0);
+        notes = notes.filter((n) => n.lane < newLanes);
+        resetPatternState();
+        updateLayout();
+      }
+
+      function setDivision(newDiv) {
+        config.division = newDiv;
+        divisionLabel.textContent = DIV_NAMES[newDiv] || '4分';
+        divButtons.forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.div) === newDiv);
+        });
+      }
+
+      function setPattern(newPat) {
+        config.pattern = newPat;
+        patternLabel.textContent = PATTERN_NAMES[newPat] || newPat;
+        patButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.pat === newPat);
+        });
+        resetPatternState();
+      }
+
+      function resetStats() {
+        stats = {
+          combo: 0,
+          maxCombo: 0,
+          totalNotes: 0,
+          scoreSum: 0,
+          fast: 0,
+          late: 0,
+          counts: { PERFECT: 0, GREAT: 0, GOOD: 0, BAD: 0, MISS: 0 }
+        };
+        feedbackText = '';
+        feedbackSubText = '';
+        feedbackUntilMs = 0;
+        updateStatsUI();
+      }
+
+      function updateStatsUI() {
+        comboDisplay.textContent = String(stats.combo);
+        cntPerfect.textContent = String(stats.counts.PERFECT);
+        cntGreat.textContent = String(stats.counts.GREAT);
+        cntGood.textContent = String(stats.counts.GOOD);
+        cntBad.textContent = String(stats.counts.BAD);
+        cntMiss.textContent = String(stats.counts.MISS);
+        cntFast.textContent = String(stats.fast);
+        cntLate.textContent = String(stats.late);
+
+        if (stats.totalNotes === 0) {
+          accDisplay.textContent = '100.00%';
+        } else {
+          const acc = (stats.scoreSum / stats.totalNotes) * 100;
+          accDisplay.textContent = `${acc.toFixed(2)}%`;
+        }
+      }
+
+      function showResult() {
+        const acc = stats.totalNotes === 0
+          ? 100
+          : (stats.scoreSum / stats.totalNotes) * 100;
+        resAcc.textContent = `${acc.toFixed(2)}%`;
+        resMaxCombo.textContent = String(stats.maxCombo);
+        resPerfect.textContent = String(stats.counts.PERFECT);
+        resGreat.textContent = String(stats.counts.GREAT);
+        resGood.textContent = String(stats.counts.GOOD);
+        resBad.textContent = String(stats.counts.BAD);
+        resMiss.textContent = String(stats.counts.MISS);
+        resTotal.textContent = String(stats.totalNotes);
+        resFast.textContent = String(stats.fast);
+        resLate.textContent = String(stats.late);
+        resMeta.textContent = `BPM ${config.bpm} / ${config.lanes}レーン / ${DIV_NAMES[config.division]} / ${PATTERN_NAMES[config.pattern]}`;
+        resultOverlay.classList.remove('hidden');
+      }
+
+      function startGame() {
+        resultOverlay.classList.add('hidden');
+        ensureAudioContext();
+        resetStats();
+        resetPatternState();
+        notes = [];
+        nextNoteId = 1;
+        beatIndex = 0;
+
+        const now = performance.now();
+        const beatIntervalMs = 60000 / config.bpm;
+
+        // 開始時(0拍目)から4拍進んだ「5拍目」に最初のノーツが判定ラインへ到達するように設定
+        // 画面上端から落ちてくるタイミングは `targetTimeMs - approachTimeMs` で自動決定される
+        nextBeatTimeMs = now;
+        const fifthBeatTargetMs = now + FIRST_NOTE_BEAT_INDEX * beatIntervalMs;
+        nextSpawnTimeMs = fifthBeatTargetMs;
+        spawnCursorTimeMs = fifthBeatTargetMs;
+
+        isPlaying = true;
+        startStopBtn.textContent = '終了';
+        startStopBtn.classList.remove('primary');
+        startStopBtn.classList.add('stop');
+      }
+
+      function stopGame() {
+        isPlaying = false;
+        notes = [];
+        startStopBtn.textContent = 'スタート';
+        startStopBtn.classList.remove('stop');
+        startStopBtn.classList.add('primary');
+        if (stats.totalNotes > 0) {
+          showResult();
+        }
+      }
+
+      function updateLayout() {
+        const rect = gameArea.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        viewWidth = Math.max(200, rect.width);
+        viewHeight = Math.max(240, rect.height);
+
+        canvas.width = Math.round(viewWidth * dpr);
+        canvas.height = Math.round(viewHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const baseLaneAreaWidth = Math.min(viewWidth - 8, Math.max(240, config.lanes * 88));
+        const scaledLaneAreaWidth = baseLaneAreaWidth * (config.laneWidthScale / 100);
+        laneAreaWidth = Math.min(viewWidth - 4, Math.max(config.lanes * 24, scaledLaneAreaWidth));
+        laneAreaLeft = (viewWidth - laneAreaWidth) / 2;
+        laneWidth = laneAreaWidth / config.lanes;
+
+        laneTopY = 0;
+        judgeLineY = viewHeight - Math.max(72, Math.min(115, viewHeight * 0.16));
+        laneHeight = Math.max(120, judgeLineY - laneTopY);
+      }
+
+      function generateNextNoteLanes() {
+        const n = config.lanes;
+        switch (config.pattern) {
+          case 'stairs_lr': {
+            const lane = stairIdx % n;
+            stairIdx = (stairIdx + 1) % n;
+            return [{ lane, isChord: false }];
+          }
+          case 'stairs_rl': {
+            const lane = (n - 1) - (stairIdx % n);
+            stairIdx = (stairIdx + 1) % n;
+            return [{ lane, isChord: false }];
+          }
+          case 'stairs_bounce': {
+            const lane = stairIdx;
+            if (n > 1) {
+              stairIdx += bounceDir;
+              if (stairIdx >= n - 1) {
+                stairIdx = n - 1;
+                bounceDir = -1;
+              } else if (stairIdx <= 0) {
+                stairIdx = 0;
+                bounceDir = 1;
+              }
+            }
+            return [{ lane, isChord: false }];
+          }
+          case 'trill': {
+            if (n <= 1) return [{ lane: 0, isChord: false }];
+            const leftMax = Math.floor(n / 2) - 1;
+            const rightMin = Math.ceil(n / 2);
+
+            const minLane = trillSide === 0 ? 0 : rightMin;
+            const maxLane = trillSide === 0 ? leftMax : n - 1;
+            const count = maxLane - minLane + 1;
+
+            let lane = minLane;
+            if (count > 1) {
+              const candidates = [];
+              for (let l = minLane; l <= maxLane; l++) {
+                if (l !== trillPrevLane) candidates.push(l);
+              }
+              lane = candidates[Math.floor(Math.random() * candidates.length)];
+            }
+
+            trillPrevLane = lane;
+            trillSide = trillSide === 0 ? 1 : 0;
+            return [{ lane, isChord: false }];
+          }
+          case 'jack': {
+            if (jackCount >= jackTargetLen) {
+              let nextLane = Math.floor(Math.random() * n);
+              if (n > 1 && nextLane === jackLane) {
+                nextLane = (nextLane + 1 + Math.floor(Math.random() * (n - 1))) % n;
+              }
+              jackLane = nextLane;
+              jackCount = 0;
+              jackTargetLen = Math.random() < 0.6 ? 2 : 3;
+            }
+            jackCount += 1;
+            return [{ lane: jackLane, isChord: false }];
+          }
+          case 'chord': {
+            const l1 = Math.floor(Math.random() * n);
+            let l2 = Math.floor(Math.random() * n);
+            if (n > 1 && l2 === l1) {
+              l2 = (l1 + 1 + Math.floor(Math.random() * (n - 1))) % n;
+            }
+            if (l1 === l2) return [{ lane: l1, isChord: false }];
+            return [
+              { lane: l1, isChord: true },
+              { lane: l2, isChord: true }
+            ];
+          }
+          case 'random':
+          default: {
+            let lane = Math.floor(Math.random() * n);
+            if (n > 1 && lane === lastRandomLane) {
+              lane = (lane + 1 + Math.floor(Math.random() * (n - 1))) % n;
+            }
+            lastRandomLane = lane;
+            return [{ lane, isChord: false }];
+          }
+        }
+      }
+
+      function spawnNotes(targetTimeMs) {
+        const items = generateNextNoteLanes();
+        for (let i = 0; i < items.length; i++) {
+          notes.push({
+            id: nextNoteId++,
+            lane: items[i].lane,
+            isChord: items[i].isChord,
+            targetTimeMs,
+            hit: false
+          });
+        }
+      }
+
+      function recordJudgment(type, nowMs, diffMs = 0) {
+        stats.totalNotes += 1;
+        stats.counts[type] += 1;
+        stats.scoreSum += JUDGMENT_WEIGHTS[type];
+
+        if (type === 'MISS') {
+          stats.combo = 0;
+          feedbackSubText = '';
+        } else {
+          stats.combo += 1;
+          if (stats.combo > stats.maxCombo) {
+            stats.maxCombo = stats.combo;
+          }
+
+          if (type !== 'PERFECT') {
+            if (diffMs < 0) {
+              stats.fast += 1;
+              feedbackSubText = `FAST (${Math.round(diffMs)}ms)`;
+              feedbackSubColor = '#38bdf8';
+            } else {
+              stats.late += 1;
+              feedbackSubText = `LATE (+${Math.round(diffMs)}ms)`;
+              feedbackSubColor = '#f87171';
+            }
+          } else {
+            feedbackSubText = '';
+          }
+        }
+
+        feedbackText = type;
+        feedbackColor = JUDGMENT_COLORS[type];
+        feedbackUntilMs = nowMs + 420;
+        updateStatsUI();
+      }
+
+      function judgeLaneTap(laneIndex, nowMs) {
+        if (laneIndex < 0 || laneIndex >= config.lanes) return;
+        laneFlashUntil[laneIndex] = nowMs + 110;
+
+        if (!isPlaying) {
+          playEmptyTapSound();
+          return;
+        }
+
+        let bestNote = null;
+        let bestAbsDiff = Infinity;
+        let bestDiff = 0;
+
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (n.hit || n.lane !== laneIndex) continue;
+          const diff = nowMs - n.targetTimeMs;
+          const absDiff = Math.abs(diff);
+
+          if (absDiff <= JUDGMENT_WINDOWS.BAD && absDiff < bestAbsDiff) {
+            bestAbsDiff = absDiff;
+            bestDiff = diff;
+            bestNote = n;
+          }
+        }
+
+        if (!bestNote) {
+          playEmptyTapSound();
+          return;
+        }
+
+        bestNote.hit = true;
+        playHitSound();
+
+        if (bestAbsDiff <= JUDGMENT_WINDOWS.PERFECT) {
+          recordJudgment('PERFECT', nowMs, bestDiff);
+        } else if (bestAbsDiff <= JUDGMENT_WINDOWS.GREAT) {
+          recordJudgment('GREAT', nowMs, bestDiff);
+        } else if (bestAbsDiff <= JUDGMENT_WINDOWS.GOOD) {
+          recordJudgment('GOOD', nowMs, bestDiff);
+        } else {
+          recordJudgment('BAD', nowMs, bestDiff);
+        }
+      }
+
+      function getLaneFromClientX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        if (x < laneAreaLeft || x > laneAreaLeft + laneAreaWidth) return -1;
+        const idx = Math.floor((x - laneAreaLeft) / laneWidth);
+        return Math.max(0, Math.min(config.lanes - 1, idx));
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        ensureAudioContext();
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_) {}
+        const lane = getLaneFromClientX(e.clientX);
+        activePointers.set(e.pointerId, lane);
+        if (lane !== -1) {
+          judgeLaneTap(lane, performance.now());
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('pointerup', (e) => {
+        activePointers.delete(e.pointerId);
+      });
+
+      canvas.addEventListener('pointercancel', (e) => {
+        activePointers.delete(e.pointerId);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+          return;
+        }
+        const keyUpper = e.key === ' ' ? ' ' : e.key.toUpperCase();
+        if (heldKeys.has(keyUpper)) return;
+
+        const keyMap = KEY_MAPS[config.lanes] || [];
+        const laneIndex = keyMap.indexOf(keyUpper);
+        if (laneIndex !== -1) {
+          e.preventDefault();
+          heldKeys.add(keyUpper);
+          ensureAudioContext();
+          judgeLaneTap(laneIndex, performance.now());
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const keyUpper = e.key === ' ' ? ' ' : e.key.toUpperCase();
+        heldKeys.delete(keyUpper);
+      });
+
+      window.addEventListener('blur', () => {
+        heldKeys.clear();
+      });
+
+      toggleSettingsBtn.addEventListener('click', () => {
+        settingsPanel.classList.toggle('hidden');
+        requestAnimationFrame(updateLayout);
+      });
+
+      startStopBtn.addEventListener('click', () => {
+        if (isPlaying) {
+          stopGame();
+        } else {
+          startGame();
+        }
+      });
+
+      resultCloseBtn.addEventListener('click', () => {
+        resultOverlay.classList.add('hidden');
+      });
+
+      resultRetryBtn.addEventListener('click', () => {
+        startGame();
+      });
+
+      bpmRange.addEventListener('input', () => setBpm(bpmRange.value));
+      bpmNumber.addEventListener('change', () => setBpm(bpmNumber.value));
+
+      laneButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setLanes(Number(btn.dataset.lanes));
+        });
+      });
+
+      laneWidthRange.addEventListener('input', () => {
+        setLaneWidthScale(parseInt(laneWidthRange.value, 10));
+      });
+
+      laneWidthMinusBtn.addEventListener('click', () => {
+        setLaneWidthScale(config.laneWidthScale - 5);
+      });
+
+      laneWidthPlusBtn.addEventListener('click', () => {
+        setLaneWidthScale(config.laneWidthScale + 5);
+      });
+
+      divButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setDivision(Number(btn.dataset.div));
+        });
+      });
+
+      patButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setPattern(btn.dataset.pat);
+        });
+      });
+
+      speedRange.addEventListener('input', () => {
+        setSpeed(parseFloat(speedRange.value));
+      });
+
+      speedMinusBtn.addEventListener('click', () => {
+        setSpeed(config.speed - 0.1);
+      });
+
+      speedPlusBtn.addEventListener('click', () => {
+        setSpeed(config.speed + 0.1);
+      });
+
+      metronomeToggle.addEventListener('change', () => {
+        config.metronome = metronomeToggle.checked;
+      });
+
+      tapSoundToggle.addEventListener('change', () => {
+        config.tapSound = tapSoundToggle.checked;
+      });
+
+      fastLateToggle.addEventListener('change', () => {
+        config.showFastLate = fastLateToggle.checked;
+      });
+
+      keyHintToggle.addEventListener('change', () => {
+        config.showKeyHints = keyHintToggle.checked;
+      });
+
+      window.addEventListener('resize', updateLayout);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', updateLayout);
+      }
+
+      function tick(nowMs) {
+        const beatIntervalMs = 60000 / config.bpm;
+        const spawnIntervalMs = beatIntervalMs / config.division;
+        const approachTimeMs = getApproachTimeMs(config.speed);
+
+        if (isPlaying) {
+          while (nowMs >= nextBeatTimeMs) {
+            playMetronomeSound(beatIndex % 4 === 0);
+            beatIndex += 1;
+            nextBeatTimeMs += beatIntervalMs;
+          }
+
+          // ノーツの出現時刻は「判定ライン到達時刻(spawnCursorTimeMs) - 落下時間(approachTimeMs)」
+          // 最初のノーツが「5拍目(4拍分後)」に判定ラインへ来るよう、ノーツ速度に応じて出現タイミングを調整
+          while (nowMs >= spawnCursorTimeMs - approachTimeMs) {
+            spawnNotes(spawnCursorTimeMs);
+            spawnCursorTimeMs += spawnIntervalMs;
+          }
+
+          for (let i = notes.length - 1; i >= 0; i--) {
+            const n = notes[i];
+            if (n.hit) {
+              notes.splice(i, 1);
+              continue;
+            }
+            if (nowMs - n.targetTimeMs > JUDGMENT_WINDOWS.BAD) {
+              notes.splice(i, 1);
+              recordJudgment('MISS', nowMs, 121);
+            }
+          }
+        }
+
+        render(nowMs, approachTimeMs);
+        requestAnimationFrame(tick);
+      }
+
+      function render(nowMs, approachTimeMs) {
+        ctx.clearRect(0, 0, viewWidth, viewHeight);
+        const keyMap = KEY_MAPS[config.lanes] || [];
+
+        for (let i = 0; i < config.lanes; i++) {
+          const x = laneAreaLeft + i * laneWidth;
+          const isFlashing = nowMs < (laneFlashUntil[i] || 0);
+
+          ctx.fillStyle = isFlashing
+            ? 'rgba(56, 189, 248, 0.25)'
+            : i % 2 === 0
+            ? 'rgba(255, 255, 255, 0.025)'
+            : 'rgba(255, 255, 255, 0.012)';
+          ctx.fillRect(x, laneTopY, laneWidth, viewHeight - laneTopY);
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, laneTopY);
+          ctx.lineTo(x, viewHeight);
+          ctx.stroke();
+
+          if (config.showKeyHints && keyMap[i]) {
+            ctx.save();
+            ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = isFlashing ? '#38bdf8' : 'rgba(148, 163, 184, 0.55)';
+            ctx.fillText(getKeyLabel(keyMap[i]), x + laneWidth / 2, judgeLineY + (viewHeight - judgeLineY) / 2);
+            ctx.restore();
+          }
+        }
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(laneAreaLeft + laneAreaWidth, laneTopY);
+        ctx.lineTo(laneAreaLeft + laneAreaWidth, viewHeight);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(laneAreaLeft, judgeLineY);
+        ctx.lineTo(laneAreaLeft + laneAreaWidth, judgeLineY);
+        ctx.stroke();
+
+        const noteHeight = Math.max(10, Math.min(18, laneHeight * 0.03));
+        const padX = Math.max(2, laneWidth * 0.07);
+
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (n.hit) continue;
+
+          const remainingMs = n.targetTimeMs - nowMs;
+          const y = judgeLineY - (remainingMs / approachTimeMs) * laneHeight;
+
+          if (y < -noteHeight * 2 || y > viewHeight + noteHeight * 2) continue;
+
+          const noteX = laneAreaLeft + n.lane * laneWidth + padX;
+          const noteW = Math.max(6, laneWidth - padX * 2);
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.roundRect(noteX, y - noteHeight / 2, noteW, noteHeight, 4);
+          ctx.fill();
+
+          ctx.fillStyle = n.isChord ? '#facc15' : '#38bdf8';
+          ctx.fillRect(noteX + 2, y - noteHeight / 2 + 2, Math.max(2, noteW - 4), 3);
+        }
+
+        if (nowMs < feedbackUntilMs && feedbackText) {
+          const centerX = laneAreaLeft + laneAreaWidth / 2;
+          const centerY = judgeLineY - laneHeight * 0.28;
+
+          ctx.save();
+          ctx.font = '800 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = feedbackColor;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+          ctx.shadowBlur = 8;
+          ctx.fillText(feedbackText, centerX, centerY);
+
+          if (config.showFastLate && feedbackSubText) {
+            ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.fillStyle = feedbackSubColor;
+            ctx.fillText(feedbackSubText, centerX, centerY + 20);
+          }
+          ctx.restore();
+        }
+      }
+
+      updateLaneWidthDisplay();
+      updateSpeedDisplay();
+      updateLayout();
+      updateStatsUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
